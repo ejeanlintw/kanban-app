@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>待辦清單｜Minimalist To-Do</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <section class="todo-card" aria-label="待辦清單">
+      <!-- 頁首：標題、日期與進度 -->
+      <header class="card-header">
+        <div class="header-titles">
+          <h1>待辦清單</h1>
+          <p id="current-date" class="current-date"></p>
+        </div>
+        <div id="remaining-badge" class="remaining-badge" aria-live="polite">
+          剩餘 0 項
+        </div>
+      </header>
+
+      <!-- 新增任務表單 -->
+      <form id="todo-form" class="todo-form" autocomplete="off">
+        <div class="input-row-primary">
+          <label for="task-input" class="sr-only">任務內容</label>
+          <input
+            type="text"
+            id="task-input"
+            class="task-input"
+            placeholder="寫下今天要完成的事…"
+            maxlength="120"
+            required
+          />
+        </div>
+
+        <div class="input-row-secondary">
+          <div class="assignee-field">
+            <svg class="field-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="6.5" r="3.25" stroke="currentColor" stroke-width="1.5" />
+              <path d="M4.25 16.25C4.85 13.4 7.15 11.75 10 11.75C12.85 11.75 15.15 13.4 15.75 16.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+            <label for="assignee-input" class="sr-only">負責人（選填）</label>
+            <input
+              type="text"
+              id="assignee-input"
+              class="assignee-input"
+              placeholder="負責人（選填）"
+              maxlength="30"
+            />
+          </div>
+
+          <div class="form-actions">
+            <fieldset class="category-selector">
+              <legend class="sr-only">選擇任務分類</legend>
+              <label class="category-option">
+                <input type="radio" name="category" value="work" checked />
+                <span>工作</span>
+              </label>
+              <label class="category-option">
+                <input type="radio" name="category" value="life" />
+                <span>生活</span>
+              </label>
+            </fieldset>
+
+            <div class="priority-select-wrapper">
+              <label for="priority-select" class="sr-only">優先程度</label>
+              <select id="priority-select" class="priority-select" title="選擇優先程度">
+                <option value="high">High (高)</option>
+                <option value="medium" selected>Medium (中)</option>
+                <option value="low">Low (低)</option>
+              </select>
+            </div>
+
+            <div class="column-select-wrapper">
+              <label for="column-select" class="sr-only">目標欄位</label>
+              <select id="column-select" class="column-select" title="選擇加入的欄位">
+                <option value="todo" selected>To-do</option>
+                <option value="process">process</option>
+                <option value="done">done</option>
+              </select>
+            </div>
+
+            <button type="submit" class="add-btn">
+              <span>新增</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- 分類篩選列 -->
+      <nav class="filter-bar" aria-label="任務分類篩選">
+        <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true">
+          全部 <span class="filter-count" id="count-all">0</span>
+        </button>
+        <button type="button" class="filter-btn" data-filter="work" aria-pressed="false">
+          工作 <span class="filter-count" id="count-work">0</span>
+        </button>
+        <button type="button" class="filter-btn" data-filter="life" aria-pressed="false">
+          生活 <span class="filter-count" id="count-life">0</span>
+        </button>
+      </nav>
+
+      <!-- 任務看板 (3 個欄位：To-do, process, done) -->
+      <div class="kanban-board" id="kanban-board">
+        <!-- To-do 欄位 -->
+        <section class="kanban-column" data-status="todo" aria-label="To-do 欄位">
+          <header class="column-header column-header-todo">
+            <div class="column-title-group">
+              <span class="status-indicator status-indicator-todo" aria-hidden="true"></span>
+              <h2 class="column-title">To-do</h2>
+            </div>
+            <span class="column-count" id="count-todo">0</span>
+          </header>
+          <div class="column-dropzone" data-status="todo" id="dropzone-todo">
+            <ul id="list-todo" class="todo-list" data-status="todo" aria-live="polite"></ul>
+            <div id="empty-todo" class="column-empty" hidden>
+              <p>無待辦項目</p>
+              <span>可將卡片拖曳至此</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- process 欄位 -->
+        <section class="kanban-column" data-status="process" aria-label="process 欄位">
+          <header class="column-header column-header-process">
+            <div class="column-title-group">
+              <span class="status-indicator status-indicator-process" aria-hidden="true"></span>
+              <h2 class="column-title">process</h2>
+            </div>
+            <span class="column-count" id="count-process">0</span>
+          </header>
+          <div class="column-dropzone" data-status="process" id="dropzone-process">
+            <ul id="list-process" class="todo-list" data-status="process" aria-live="polite"></ul>
+            <div id="empty-process" class="column-empty" hidden>
+              <p>無進行中項目</p>
+              <span>拖曳任務開始進行</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- done 欄位 -->
+        <section class="kanban-column" data-status="done" aria-label="done 欄位">
+          <header class="column-header column-header-done">
+            <div class="column-title-group">
+              <span class="status-indicator status-indicator-done" aria-hidden="true"></span>
+              <h2 class="column-title">done</h2>
+            </div>
+            <span class="column-count" id="count-done">0</span>
+          </header>
+          <div class="column-dropzone" data-status="done" id="dropzone-done">
+            <ul id="list-done" class="todo-list" data-status="done" aria-live="polite"></ul>
+            <div id="empty-done" class="column-empty" hidden>
+              <p>無已完成項目</p>
+              <span>完成任務拖曳至此</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 頁尾狀態與清除操作 -->
+      <footer class="card-footer">
+        <span id="completed-summary" class="completed-summary">已完成 0 / 0 項</span>
+        <button type="button" id="clear-completed-btn" class="clear-btn" disabled>
+          清除已完成
+        </button>
+      </footer>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
